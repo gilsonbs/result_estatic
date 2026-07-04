@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FutStats - Estatísticas e Resultados de Futebol</title>
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="logo-container">
+                <span class="logo-icon">⚽</span>
+                <h1>Fut<span>Stats</span></h1>
+            </div>
+            <p class="subtitle">Estatísticas detalhadas de jogos de futebol em tempo real</p>
+        </header>
+
+        <!-- Date Picker and Actions -->
+        <div class="controls-card">
+            <label for="match-date" class="date-label">Selecionar Data:</label>
+            <div class="date-input-wrapper">
+                <input type="date" id="match-date" name="match-date">
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="main-content">
+            <!-- Sidebar: Tournament List -->
+            <aside class="sidebar" id="sidebar-panel">
+                <h2 class="section-title">Ligas e Competições</h2>
+                
+                <!-- Loader inside sidebar -->
+                <div id="tournaments-loader" class="loader-container hidden">
+                    <div class="spinner"></div>
+                    <p>Buscando ligas...</p>
+                </div>
+
+                <!-- Todos os Jogos do Dia -->
+                <div class="tournament-group" style="margin-bottom: 12px;">
+                    <ul class="tournaments-list" style="margin-bottom: 0;">
+                        <li class="tournament-item active" id="btn-all-matches" style="border: 1px solid rgba(255, 214, 0, 0.2); font-weight: 600;">
+                            <div class="tournament-name-wrapper">
+                                <span class="tournament-name" style="color: var(--accent-yellow);">⚽ Todos os Jogos do Dia</span>
+                                <span class="tournament-category" style="font-size:0.7rem; opacity:0.8;">Ordenado por Horário</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Ligas Principais -->
+                <div class="tournament-group">
+                    <h3>Ligas Principais</h3>
+                    <ul id="top-tournaments-list" class="tournaments-list">
+                        <!-- Dynamic content -->
+                    </ul>
+                </div>
+
+                <!-- Ligas por País -->
+                <div class="tournament-group" style="margin-top: 16px;">
+                    <h3>Ligas por País</h3>
+                    <div id="countries-container" class="countries-container">
+                        <!-- Dynamic grouped content -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Panel: Matches List -->
+            <main class="matches-panel" id="matches-panel">
+                <div class="panel-header">
+                    <h2 id="selected-league-title" class="section-title">Selecione uma Competição</h2>
+                </div>
+                
+                <!-- Date quick links for today and next 5 days -->
+                <div class="date-quick-nav" id="date-quick-nav">
+                    <!-- Dynamic date buttons -->
+                </div>
+
+                <div id="matches-loader" class="loader-container hidden">
+                    <div class="spinner"></div>
+                    <p>Carregando partidas...</p>
+                </div>
+
+                <div id="empty-state" class="empty-state-container">
+                    <span class="empty-state-icon">📋</span>
+                    <p>Escolha uma liga na barra lateral para ver as estatísticas das partidas disponíveis.</p>
+                </div>
+
+                <div id="matches-list" class="matches-grid">
+                    <!-- Dynamic match cards -->
+                </div>
+
+                <!-- Botão Carregar Mais para Paginação -->
+                <div id="pagination-container" class="hidden" style="display: flex; justify-content: center; margin-top: 24px; margin-bottom: 24px;">
+                    <button id="btn-load-more" class="action-btn" style="background: var(--btn-gradient); border: none; padding: 12px 30px; font-weight: 600; border-radius: 30px; box-shadow: 0 4px 15px rgba(124, 77, 255, 0.3); transition: var(--transition-smooth);">
+                        Carregar Mais (+10 Jogos)
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Match Detail Modal -->
+    <div id="match-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <!-- Modal Header -->
+            <div class="modal-header">
+                <button id="modal-close" class="close-btn" aria-label="Fechar">&times;</button>
+                <div class="scoreboard-container">
+                    <div class="team-scoreboard home-side">
+                        <span class="modal-team-name" id="modal-home-team">Mandante</span>
+                    </div>
+                    <div class="scores-display">
+                        <span class="score-num" id="modal-home-score">-</span>
+                        <span class="score-divider">:</span>
+                        <span class="score-num" id="modal-away-score">-</span>
+                    </div>
+                    <div class="team-scoreboard away-side">
+                        <span class="modal-team-name" id="modal-away-team">Visitante</span>
+                    </div>
+                </div>
+                <div class="match-meta-status">
+                    <span id="modal-match-status" class="status-badge">Finalizado</span>
+                </div>
+            </div>
+
+            <!-- Modal Nav Tabs -->
+            <nav class="modal-tabs">
+                <button class="tab-btn active" data-tab="tab-general">Estatísticas Gerais</button>
+                <button class="tab-btn" data-tab="tab-shooters">Chutadores</button>
+                <button class="tab-btn" data-tab="tab-lineups">Escalações & Notas</button>
+                <button class="tab-btn" data-tab="tab-history">Histórico & Médias</button>
+            </nav>
+
+            <!-- Modal Content Body -->
+            <div class="modal-body">
+                <!-- Tab: General Team Stats -->
+                <div id="tab-general" class="tab-content active">
+                    <div class="period-filter">
+                        <button class="period-btn active" data-period="ALL">Jogo Completo</button>
+                        <button class="period-btn" data-period="1ST">1º Tempo</button>
+                        <button class="period-btn" data-period="2ND">2º Tempo</button>
+                    </div>
+                    <div id="general-stats-container" class="stats-comparison-list">
+                        <!-- Dynamic stat bars comparison -->
+                    </div>
+                </div>
+
+                <!-- Tab: Players Shooting Stats -->
+                <div id="tab-shooters" class="tab-content">
+                    <div class="table-responsive">
+                        <table class="shooters-table">
+                            <thead>
+                                <tr>
+                                    <th>Jogador</th>
+                                    <th>Time</th>
+                                    <th class="txt-center">Chutes Totais</th>
+                                    <th class="txt-center">No Gol</th>
+                                    <th class="txt-center">Para Fora</th>
+                                    <th class="txt-center">Bloqueados</th>
+                                    <th class="txt-center">Gols</th>
+                                    <th class="txt-center">Nota</th>
+                                </tr>
+                            </thead>
+                            <tbody id="shooters-table-body">
+                                <!-- Dynamic player shooter rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="shooters-empty-state" class="empty-state-container hidden">
+                        <span class="empty-state-icon">👟</span>
+                        <p>Nenhuma estatística de chutes disponível para esta partida.</p>
+                    </div>
+                </div>
+
+                <!-- Tab: Lineups & Player Ratings -->
+                <div id="tab-lineups" class="tab-content">
+                    <div class="lineups-columns">
+                        <!-- Home Lineup -->
+                        <div class="lineup-col">
+                            <h4 id="lineup-home-title" class="lineup-team-title">Mandante</h4>
+                            <div class="lineup-section">
+                                <h5>Titulares</h5>
+                                <ul id="lineup-home-starters" class="players-ratings-list">
+                                    <!-- Dynamic -->
+                                </ul>
+                            </div>
+                            <div class="lineup-section">
+                                <h5>Reservas</h5>
+                                <ul id="lineup-home-subs" class="players-ratings-list">
+                                    <!-- Dynamic -->
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Away Lineup -->
+                        <div class="lineup-col">
+                            <h4 id="lineup-away-title" class="lineup-team-title">Visitante</h4>
+                            <div class="lineup-section">
+                                <h5>Titulares</h5>
+                                <ul id="lineup-away-starters" class="players-ratings-list">
+                                    <!-- Dynamic -->
+                                </ul>
+                            </div>
+                            <div class="lineup-section">
+                                <h5>Reservas</h5>
+                                <ul id="lineup-away-subs" class="players-ratings-list">
+                                    <!-- Dynamic -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Historical Comparison & Averages -->
+                <div id="tab-history" class="tab-content">
+                    <div id="history-loader" class="loader-container">
+                        <div class="spinner"></div>
+                        <p>Calculando médias e cruzando histórico...</p>
+                    </div>
+                    <div id="history-content-wrapper" class="hidden">
+                        <!-- Seção de Projeções e Estimativas -->
+                        <div class="projections-section" style="margin-bottom: 24px;">
+                            <h4 class="lineup-team-title">Estimativas e Projeções do Algoritmo</h4>
+                            <div class="projections-grid">
+                                <!-- Card Placar Projetado -->
+                                <div class="projection-card main-projection">
+                                    <span class="proj-label">Placar Estimado</span>
+                                    <span class="proj-value" id="proj-score">0 - 0</span>
+                                    <span class="proj-sub" id="proj-outcome">Equilíbrio</span>
+                                </div>
+                                
+                                <!-- Card Probabilidades de Apostas -->
+                                <div class="projection-card">
+                                    <span class="proj-label">Probabilidades no Histórico</span>
+                                    <div class="prob-item">
+                                        <span>Mais de 1.5 Gols:</span>
+                                        <strong id="prob-over15">0%</strong>
+                                    </div>
+                                    <div class="prob-item">
+                                        <span>Mais de 2.5 Gols:</span>
+                                        <strong id="prob-over25">0%</strong>
+                                    </div>
+                                    <div class="prob-item">
+                                        <span>Ambas Marcam:</span>
+                                        <strong id="prob-btts">0%</strong>
+                                    </div>
+                                </div>
+                                
+                                <!-- Projeções Detalhadas de Chutes, Escanteios, Laterais -->
+                                <div class="projection-card detail-stats-proj">
+                                    <span class="proj-label">Estimativa de Ações (M vs V)</span>
+                                    <div class="proj-detail-item">
+                                        <span>Posse de Bola:</span>
+                                        <strong id="proj-possession">50% - 50%</strong>
+                                    </div>
+                                    <div class="proj-detail-item">
+                                        <span>Finalizações / No Gol:</span>
+                                        <strong id="proj-shots">10 - 10 / 4 - 4</strong>
+                                    </div>
+                                    <div class="proj-detail-item">
+                                        <span>Escanteios / Laterais:</span>
+                                        <strong id="proj-corners-throwins">5 - 5 / 20 - 20</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Sugestões de Apostas Recomendadas -->
+                        <div class="betting-suggestions-section" style="margin-bottom: 24px;">
+                            <h4 class="lineup-team-title" style="color: var(--accent-yellow); border-bottom-color: rgba(255, 214, 0, 0.3);">Sugestões de Apostas Recomendadas</h4>
+                            <div id="betting-tips-list" class="betting-tips-grid">
+                                <!-- Dynamic tips cards -->
+                            </div>
+                        </div>
+
+                        <!-- Comparação Geral com a Partida de Hoje (Coincidências) -->
+                        <div class="coincidences-section" style="margin-bottom: 24px;">
+                            <h4 class="lineup-team-title">Coincidências e Padrões (Hoje vs Média Recente)</h4>
+                            <div id="coincidences-list" class="coincidences-grid">
+                                <!-- Dynamic items: e.g. "Chutes: Hoje (8) está +1.0 acima da média (7.0)" -->
+                            </div>
+                        </div>
+                        
+                        <div class="history-tables-columns">
+                            <!-- Home team history -->
+                            <div class="history-col">
+                                <h4 id="history-home-title" class="lineup-team-title">Mandante</h4>
+                                <div class="table-responsive">
+                                    <table class="history-table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Adversário / Data</th>
+                                                <th class="txt-center" title="Gols Marcados">Gols</th>
+                                                <th class="txt-center" title="Posse de bola">Pos.</th>
+                                                <th class="txt-center" title="Chutes totais">Chu.</th>
+                                                <th class="txt-center" title="Chutes no gol">No Gol</th>
+                                                <th class="txt-center" title="Escanteios">Esc.</th>
+                                                <th class="txt-center" title="Faltas Cometidas">Fal.</th>
+                                                <th class="txt-center" title="Arremessos laterais">Lat.</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="history-home-tbody">
+                                            <!-- Dynamic -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <!-- Away team history -->
+                            <div class="history-col">
+                                <h4 id="history-away-title" class="lineup-team-title">Visitante</h4>
+                                <div class="table-responsive">
+                                    <table class="history-table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Adversário / Data</th>
+                                                <th class="txt-center" title="Gols Marcados">Gols</th>
+                                                <th class="txt-center" title="Posse de bola">Pos.</th>
+                                                <th class="txt-center" title="Chutes totais">Chu.</th>
+                                                <th class="txt-center" title="Chutes no gol">No Gol</th>
+                                                <th class="txt-center" title="Escanteios">Esc.</th>
+                                                <th class="txt-center" title="Faltas Cometidas">Fal.</th>
+                                                <th class="txt-center" title="Arremessos laterais">Lat.</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="history-away-tbody">
+                                            <!-- Dynamic -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Próximos Compromissos -->
+                        <div class="upcoming-section" style="margin-top: 24px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                            <h4 class="lineup-team-title">Próximos Compromissos das Equipes</h4>
+                            <div class="upcoming-grid">
+                                <div class="upcoming-col">
+                                    <h5 id="upcoming-home-team-name" style="color: var(--accent-purple); font-weight: 600; margin-bottom: 10px;">Mandante</h5>
+                                    <ul class="upcoming-list" id="upcoming-home-list">
+                                        <!-- Dynamic list of upcoming games -->
+                                    </ul>
+                                </div>
+                                <div class="upcoming-col">
+                                    <h5 id="upcoming-away-team-name" style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 10px;">Visitante</h5>
+                                    <ul class="upcoming-list" id="upcoming-away-list">
+                                        <!-- Dynamic list of upcoming games -->
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
